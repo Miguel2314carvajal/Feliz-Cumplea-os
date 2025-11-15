@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertir Fotos a Base64 para Cumpleaños</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #1e3a8a;
+        }
+        input[type="file"] {
+            margin: 20px 0;
+            padding: 10px;
+            border: 2px dashed #1e3a8a;
+            border-radius: 5px;
+            width: 100%;
+        }
+        button {
+            background: #1e3a8a;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        button:hover {
+            background: #1e40af;
+        }
+        textarea {
+            width: 100%;
+            height: 300px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            margin-top: 20px;
+        }
+        .info {
+            background: #dbeafe;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #1e3a8a;
+        }
+        .success {
+            background: #dcfce7;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #22c55e;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📸 Convertir Fotos a Base64</h1>
+        <p>Esta herramienta te ayuda a convertir tus fotos a formato base64 para agregarlas al archivo <code>initialData.js</code></p>
+        
+        <div class="info">
+            <strong>Instrucciones:</strong>
+            <ol>
+                <li>Selecciona las fotos que quieres agregar (puedes seleccionar varias)</li>
+                <li>Click en "Convertir Fotos"</li>
+                <li>Copia el código JSON que aparece abajo</li>
+                <li>Abre el archivo <code>src/data/initialData.js</code></li>
+                <li>Pega el código en el array <code>images: []</code></li>
+            </ol>
+        </div>
+
+        <input type="file" id="fileInput" multiple accept="image/*">
+        <button onclick="convertirFotos()">🔄 Convertir Fotos</button>
+        <button onclick="limpiar()">🗑️ Limpiar</button>
+
+        <div id="status"></div>
+        <div id="resultado"></div>
+    </div>
+
+    <script>
+        function convertirFotos() {
+            const input = document.getElementById('fileInput');
+            const files = input.files;
+            const resultado = document.getElementById('resultado');
+            const status = document.getElementById('status');
+            
+            if (files.length === 0) {
+                status.innerHTML = '<div class="info">Por favor selecciona al menos una foto</div>';
+                return;
+            }
+
+            status.innerHTML = '<div class="info">⏳ Convirtiendo ' + files.length + ' foto(s)...</div>';
+            resultado.innerHTML = '';
+            
+            const imagenes = [];
+            let procesadas = 0;
+            const errores = [];
+            
+            Array.from(files).forEach((file, index) => {
+                // Validar tamaño (máx 5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    errores.push(`La foto "${file.name}" es muy grande (máx 5MB)`);
+                    procesadas++;
+                    if (procesadas === files.length) {
+                        mostrarResultado(imagenes, errores);
+                    }
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagenes.push({
+                        id: Date.now() + index,
+                        url: e.target.result
+                    });
+                    procesadas++;
+                    
+                    if (procesadas === files.length) {
+                        mostrarResultado(imagenes, errores);
+                    }
+                };
+                reader.onerror = function() {
+                    errores.push(`Error al leer "${file.name}"`);
+                    procesadas++;
+                    if (procesadas === files.length) {
+                        mostrarResultado(imagenes, errores);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function mostrarResultado(imagenes, errores) {
+            const resultado = document.getElementById('resultado');
+            const status = document.getElementById('status');
+            
+            if (imagenes.length > 0) {
+                status.innerHTML = '<div class="success">✅ ¡Conversión completa! ' + imagenes.length + ' foto(s) convertida(s). Copia el código de abajo.</div>';
+                
+                resultado.innerHTML = '<h3>📋 Código para copiar (pégalo en initialData.js):</h3>';
+                resultado.innerHTML += '<textarea id="codigoJson" readonly>' + JSON.stringify(imagenes, null, 2) + '</textarea>';
+                resultado.innerHTML += '<button onclick="copiarCodigo()">📋 Copiar Código</button>';
+                
+                if (errores.length > 0) {
+                    resultado.innerHTML += '<div class="info"><strong>⚠️ Errores:</strong><ul>';
+                    errores.forEach(error => {
+                        resultado.innerHTML += '<li>' + error + '</li>';
+                    });
+                    resultado.innerHTML += '</ul></div>';
+                }
+            } else {
+                status.innerHTML = '<div class="info">❌ No se pudieron convertir las fotos. Verifica que sean imágenes válidas.</div>';
+            }
+        }
+
+        function copiarCodigo() {
+            const textarea = document.getElementById('codigoJson');
+            textarea.select();
+            document.execCommand('copy');
+            alert('✅ ¡Código copiado! Ahora pégalo en src/data/initialData.js en el array images: []');
+        }
+
+        function limpiar() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('resultado').innerHTML = '';
+            document.getElementById('status').innerHTML = '';
+        }
+    </script>
+</body>
+</html>
+
